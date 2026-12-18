@@ -1,17 +1,17 @@
 #!/bin/bash
-# netguard-local uninstaller
-# Run: sudo netguard-local uninstall   (or sudo /opt/netguard-local/uninstaller.sh)
+# netconfigd uninstaller
+# Run: sudo netconfigd uninstall   (or sudo /opt/netconfigd/uninstaller.sh)
 
 set -u
 
-APP_NAME="netguard-local"
-INSTALL_DIR="/opt/netguard-local"
-CONFIG_DIR="/etc/netguard-local"
-LOG_DIR="/var/log/netguard-local"
-STATE_DIR="/var/lib/netguard-local"
-SERVICE_FILE="/etc/systemd/system/netguard-local.service"
-SERVICE_NAME="netguard-local.service"
-MANAGER="/usr/local/bin/netguard-local"
+APP_NAME="netconfigd"
+INSTALL_DIR="/opt/netconfigd"
+CONFIG_DIR="/etc/netconfigd"
+LOG_DIR="/var/log/netconfigd"
+STATE_DIR="/var/lib/netconfigd"
+SERVICE_FILE="/etc/systemd/system/netconfigd.service"
+SERVICE_NAME="netconfigd.service"
+MANAGER="/usr/local/bin/netconfigd"
 BACKUP_DIR="$STATE_DIR/backups"
 
 RED='\033[0;31m'
@@ -19,9 +19,9 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-log()   { echo -e "${GREEN}[netguard-local]${NC} $1"; }
-warn()  { echo -e "${YELLOW}[netguard-local]${NC} $1"; }
-err()   { echo -e "${RED}[netguard-local ERROR]${NC} $1"; }
+log()   { echo -e "${GREEN}[netconfigd]${NC} $1"; }
+warn()  { echo -e "${YELLOW}[netconfigd]${NC} $1"; }
+err()   { echo -e "${RED}[netconfigd ERROR]${NC} $1"; }
 
 if [ "$(id -u)" -ne 0 ]; then
     err "Administrator privileges are required."
@@ -30,7 +30,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 echo "========================================"
-echo "  netguard-local uninstaller"
+echo "  netconfigd uninstaller"
 echo "========================================"
 echo
 
@@ -41,10 +41,10 @@ systemctl stop "$SERVICE_NAME" 2>/dev/null || true
 
 # 2. Remove blocking rules via the Python app
 log "Removing blocking rules..."
-if [ -f "$INSTALL_DIR/netguard.py" ]; then
-    python3 "$INSTALL_DIR/netguard.py" --remove
+if [ -f "$INSTALL_DIR/netconfigd.py" ]; then
+    python3 "$INSTALL_DIR/netconfigd.py" --remove
 else
-    warn "netguard.py not found; skipping rule removal."
+    warn "netconfigd.py not found; skipping rule removal."
 fi
 
 # 3. Remove service file
@@ -95,7 +95,7 @@ echo "========================================"
 echo "  Uninstallation complete"
 echo "========================================"
 echo
-log "All netguard-local blocking has been removed."
+log "All netconfigd blocking has been removed."
 log "Original hosts, spd-say permissions, and firewall rules restored."
 log "Backups kept in $BACKUP_DIR (remove manually if desired)."
 echo

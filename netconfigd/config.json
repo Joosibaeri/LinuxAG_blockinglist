@@ -1,5 +1,5 @@
 {
-  "application": "netguard-local",
+  "application": "netconfigd",
   "version": "1.0.0",
 
   "blocked_websites": {
@@ -59,28 +59,28 @@
 
   "firewall": {
     "enabled": true,
-    "comment_prefix": "NETGUARD-LOCAL:"
+    "comment_prefix": "NETCONFIGD:"
   },
 
   "hosts": {
-    "managed_marker": "# NETGUARD-LOCAL MANAGED",
-    "managed_comment": "# NETGUARD-LOCAL MANAGED BLOCK"
+    "managed_marker": "# NETCONFIGD MANAGED",
+    "managed_comment": "# NETCONFIGD MANAGED BLOCK"
   },
 
   "paths": {
-    "install_dir": "/opt/netguard-local",
-    "config_dir": "/etc/netguard-local",
-    "log_dir": "/var/log/netguard-local",
-    "state_file": "/var/lib/netguard-local/state.json",
+    "install_dir": "/opt/netconfigd",
+    "config_dir": "/etc/netconfigd",
+    "log_dir": "/var/log/netconfigd",
+    "state_file": "/var/lib/netconfigd/state.json",
     "hosts_file": "/etc/hosts",
     "spd_say_binary": "/usr/bin/spd-say",
-    "systemd_service": "/etc/systemd/system/netguard-local.service",
-    "service_name": "netguard-local.service",
-    "manager_script": "/usr/local/bin/netguard-local"
+    "systemd_service": "/etc/systemd/system/netconfigd.service",
+    "service_name": "netconfigd.service",
+    "manager_script": "/usr/local/bin/netconfigd"
   },
 
   "service": {
-    "description": "netguard-local Network Restriction Service",
+    "description": "netconfigd Network Restriction Service",
     "after": ["network-online.target"],
     "wants": ["network-online.target"]
   }

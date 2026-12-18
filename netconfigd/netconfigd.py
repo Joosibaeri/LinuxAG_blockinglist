@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-netguard-local — Linux Mint Network Restriction Service
+netconfigd — Linux Mint Network Restriction Service
 
 Blocks specified websites, Roblox game connections, and the spd-say command.
 
 Locations:
-  /opt/netguard-local/netguard.py   — this application
-  /etc/netguard-local/config.json   — configuration
-  /var/lib/netguard-local/state.json — persistent state
-  /var/log/netguard-local/netguard.log — logs
+  /opt/netconfigd/netconfigd.py   — this application
+  /etc/netconfigd/config.json   — configuration
+  /var/lib/netconfigd/state.json — persistent state
+  /var/log/netconfigd/netconfigd.log — logs
 
-Management: /usr/local/bin/netguard-local (enable/disable/status/test/restart/uninstall/menu)
+Management: /usr/local/bin/netconfigd (enable/disable/status/test/restart/uninstall/menu)
 """
 
 import json
@@ -33,27 +33,27 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Paths and constants
 # ---------------------------------------------------------------------------
-APP_NAME = "netguard-local"
-INSTALL_DIR = Path("/opt/netguard-local")
-CONFIG_DIR = Path("/etc/netguard-local")
-LOG_DIR = Path("/var/log/netguard-local")
-STATE_FILE = Path("/var/lib/netguard-local/state.json")
+APP_NAME = "netconfigd"
+INSTALL_DIR = Path("/opt/netconfigd")
+CONFIG_DIR = Path("/etc/netconfigd")
+LOG_DIR = Path("/var/log/netconfigd")
+STATE_FILE = Path("/var/lib/netconfigd/state.json")
 CONFIG_FILE = CONFIG_DIR / "config.json"
 HOSTS_FILE = Path("/etc/hosts")
 SPD_SAY_BINARY = Path("/usr/bin/spd-say")
-SERVICE_FILE = Path("/etc/systemd/system/netguard-local.service")
-MANAGER_SCRIPT = Path("/usr/local/bin/netguard-local")
-SERVICE_NAME = "netguard-local.service"
+SERVICE_FILE = Path("/etc/systemd/system/netconfigd.service")
+MANAGER_SCRIPT = Path("/usr/local/bin/netconfigd")
+SERVICE_NAME = "netconfigd.service"
 
-HOSTS_MARKER = "# NETGUARD-LOCAL MANAGED"
-HOSTS_COMMENT = "# NETGUARD-LOCAL MANAGED BLOCK"
-FIREWALL_COMMENT_PREFIX = "NETGUARD-LOCAL:"
+HOSTS_MARKER = "# NETCONFIGD MANAGED"
+HOSTS_COMMENT = "# NETCONFIGD MANAGED BLOCK"
+FIREWALL_COMMENT_PREFIX = "NETCONFIGD:"
 
-LOG_FILE = LOG_DIR / "netguard.log"
-BACKUP_DIR = Path("/var/lib/netguard-local/backups")
+LOG_FILE = LOG_DIR / "netconfigd.log"
+BACKUP_DIR = Path("/var/lib/netconfigd/backups")
 
 # Lock file to prevent concurrent runs
-LOCK_FILE = Path("/var/lib/netguard-local/netguard.lock")
+LOCK_FILE = Path("/var/lib/netconfigd/netconfigd.lock")
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -189,7 +189,7 @@ def acquire_lock():
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return fd
     except BlockingIOError:
-        print("ERROR: another netguard-local operation is already running.")
+        print("ERROR: another netconfigd operation is already running.")
         sys.exit(1)
     except Exception as e:
         print(f"ERROR: could not acquire lock: {e}")
@@ -225,7 +225,7 @@ def load_config():
             },
             "roblox": {"blocked_domains": []},
             "spd_say": {"blocked_command": "spd-say", "method": "file_permissions"},
-            "firewall": {"enabled": True, "comment_prefix": "NETGUARD-LOCAL:"},
+            "firewall": {"enabled": True, "comment_prefix": "NETCONFIGD:"},
             "hosts": {"managed_marker": HOSTS_MARKER, "managed_comment": HOSTS_COMMENT},
         }
     return cfg
@@ -250,7 +250,7 @@ def hosts_has_marker(content):
     return HOSTS_MARKER in content
 
 def extract_managed_block(content):
-    """Return the current netguard-managed block, or None."""
+    """Return the current netconfigd-managed block, or None."""
     lines = content.splitlines()
     out = []
     in_block = False
@@ -260,14 +260,14 @@ def extract_managed_block(content):
             out.append(line)
             continue
         if in_block:
-            if line.strip().startswith("#") and "NETGUARD-LOCAL" not in line and HOSTS_MARKER not in line:
+            if line.strip().startswith("#") and "NETCONFIGD" not in line and HOSTS_MARKER not in line:
                 # end of our block (next unrelated comment)
                 break
             out.append(line)
     return "\n".join(out) if out else None
 
 def remove_managed_block(content):
-    """Remove the netguard-managed block from hosts content."""
+    """Remove the netconfigd-managed block from hosts content."""
     lines = content.splitlines()
     out = []
     skip = False
@@ -276,7 +276,7 @@ def remove_managed_block(content):
             skip = True
             continue
         if skip:
-            if line.strip() == "" or (line.strip().startswith("#") and "NETGUARD-LOCAL" not in line and HOSTS_MARKER not in line):
+            if line.strip() == "" or (line.strip().startswith("#") and "NETCONFIGD" not in line and HOSTS_MARKER not in line):
                 skip = False
                 out.append(line)
             continue
@@ -292,7 +292,7 @@ def build_hosts_block(domains, marker, comment):
     for d in domains:
         lines.append(f"127.0.0.1 {d}")
         lines.append(f"::1 {d}")
-    lines.append("# END NETGUARD-LOCAL MANAGED")
+    lines.append("# END NETCONFIGD MANAGED")
     return "\n".join(lines) + "\n"
 
 def apply_hosts_blocking(cfg):
@@ -310,7 +310,7 @@ def apply_hosts_blocking(cfg):
     return False, "Failed to write /etc/hosts"
 
 def remove_hosts_blocking():
-    """Remove the netguard-managed block from /etc/hosts."""
+    """Remove the netconfigd-managed block from /etc/hosts."""
     require_root()
     content = read_file(HOSTS_FILE) or ""
     if HOSTS_MARKER not in content:
@@ -360,12 +360,12 @@ def list_nft_rules():
     return out if rc == 0 else ""
 
 def remove_nft_roblox_rules():
-    """Remove only netguard-owned nft rules for roblox."""
+    """Remove only netconfigd-owned nft rules for roblox."""
     ruleset = list_nft_rules()
     # Find chain names containing our comment
     # Simpler: flush and rebuild is risky; instead remove rules by comment line.
     # nft doesn't support delete by comment directly easily; we list and rebuild.
-    log("Removing netguard nft roblox rules (rebuild ruleset without our comments)")
+    log("Removing netconfigd nft roblox rules (rebuild ruleset without our comments)")
     # Best-effort: remove rules containing our comment prefix via sed on list is complex.
     # We'll track created rule handles in state instead.
     state = load_json(STATE_FILE, {})
@@ -383,17 +383,17 @@ def apply_nft_roblox_rules(domains):
         return False, "nftables not available"
     remove_nft_roblox_rules()
     # Ensure inet table/chain exist
-    run("nft add table inet netguard_local 2>/dev/null", capture=True)
-    run("nft add chain inet netguard_local output { type filter hook output priority 0; policy accept; } 2>/dev/null", capture=True)
+    run("nft add table inet netconfigd_local 2>/dev/null", capture=True)
+    run("nft add chain inet netconfigd_local output { type filter hook output priority 0; policy accept; } 2>/dev/null", capture=True)
     created = []
     for d in domains:
         ips = resolve_domain(d)
         for ip in ips:
             comment = firewall_rule_comment(d)
-            cmd = f'nft add rule inet netguard_local output ip daddr {ip} drop comment "{comment}"'
+            cmd = f'nft add rule inet netconfigd_local output ip daddr {ip} drop comment "{comment}"'
             rc, _, err = run(cmd, capture=True)
             if rc == 0:
-                created.append(f"inet netguard_local output ip daddr {ip}")
+                created.append(f"inet netconfigd_local output ip daddr {ip}")
             else:
                 log(f"nft rule failed for {d} {ip}: {err}", "warning")
     # IPv6
@@ -401,10 +401,10 @@ def apply_nft_roblox_rules(domains):
         ips = resolve_domain(d, family=socket.AF_INET6)
         for ip in ips:
             comment = firewall_rule_comment(d)
-            cmd = f'nft add rule inet netguard_local output ip6 daddr {ip} drop comment "{comment}"'
+            cmd = f'nft add rule inet netconfigd_local output ip6 daddr {ip} drop comment "{comment}"'
             rc, _, err = run(cmd, capture=True)
             if rc == 0:
-                created.append(f"inet netguard_local output ip6 daddr {ip}")
+                created.append(f"inet netconfigd_local output ip6 daddr {ip}")
     state = load_json(STATE_FILE, {})
     state["nft_rules"] = created
     save_json(STATE_FILE, state)
@@ -591,7 +591,7 @@ def test_service_enabled():
     return rc == 0 and "enabled" in out, out
 
 def run_test(cfg):
-    print("\n=== netguard-local test ===")
+    print("\n=== netconfigd test ===")
     checks = []
     ok, msg = test_hosts_blocking(cfg)
     checks.append(("Website blocking (hosts)", ok, msg))
@@ -627,8 +627,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/python3 {INSTALL_DIR}/netguard.py --apply
-ExecStop=/usr/bin/python3 {INSTALL_DIR}/netguard.py --remove
+ExecStart=/usr/bin/python3 {INSTALL_DIR}/netconfigd.py --apply
+ExecStop=/usr/bin/python3 {INSTALL_DIR}/netconfigd.py --remove
 WorkingDirectory={INSTALL_DIR}
 User=root
 Group=root
@@ -654,30 +654,30 @@ def systemctl(action):
     return run(f"systemctl {action} {SERVICE_NAME} 2>/dev/null", capture=True)
 
 # ---------------------------------------------------------------------------
-# Manager script (the `netguard-local` command)
+# Manager script (the `netconfigd` command)
 # ---------------------------------------------------------------------------
 def write_manager_script():
     content = f"""#!/bin/bash
-# netguard-local management command
+# netconfigd management command
 set -e
 
 APP="{APP_NAME}"
-SCRIPT="{INSTALL_DIR}/netguard.py"
+SCRIPT="{INSTALL_DIR}/netconfigd.py"
 SERVICE="{SERVICE_NAME}"
 
 case "$1" in
   enable)
     sudo systemctl enable --now $SERVICE
     sudo python3 $SCRIPT --apply
-    echo "netguard-local enabled and blocking applied."
+    echo "netconfigd enabled and blocking applied."
     ;;
   disable)
     sudo systemctl disable --now $SERVICE 2>/dev/null || true
     sudo python3 $SCRIPT --remove
-    echo "netguard-local disabled and blocking removed."
+    echo "netconfigd disabled and blocking removed."
     ;;
   status)
-    echo "--- netguard-local status ---"
+    echo "--- netconfigd status ---"
     systemctl is-active $SERVICE 2>/dev/null || echo "service: inactive"
     systemctl is-enabled $SERVICE 2>/dev/null || echo "service: not enabled"
     sudo python3 $SCRIPT --check
@@ -688,16 +688,16 @@ case "$1" in
   restart)
     sudo systemctl restart $SERVICE 2>/dev/null || true
     sudo python3 $SCRIPT --apply
-    echo "netguard-local restarted."
+    echo "netconfigd restarted."
     ;;
   uninstall)
-    sudo /opt/netguard-local/uninstaller.sh
+    sudo /opt/netconfigd/uninstaller.sh
     ;;
   menu)
     sudo python3 $SCRIPT --menu
     ;;
   *)
-    echo "Usage: sudo netguard-local {{enable|disable|status|test|restart|uninstall|menu}}"
+    echo "Usage: sudo netconfigd {{enable|disable|status|test|restart|uninstall|menu}}"
     exit 1
     ;;
 esac
@@ -709,7 +709,7 @@ esac
 # ---------------------------------------------------------------------------
 def do_install():
     print("=" * 60)
-    print(" netguard-local installer")
+    print(" netconfigd installer")
     print("=" * 60)
 
     if not is_linux_mint():
@@ -745,14 +745,14 @@ def install_root():
 
     # Copy application files
     src_dir = Path(__file__).resolve().parent
-    for fname in ["netguard.py", "config.json", "requirements.txt", "uninstaller.sh"]:
+    for fname in ["netconfigd.py", "config.json", "requirements.txt", "uninstaller.sh"]:
         s = src_dir / fname
         d = INSTALL_DIR / fname
         if s.exists():
             shutil.copy2(s, d)
             log(f"Installed {d}")
-    # Make netguard.py executable
-    os.chmod(INSTALL_DIR / "netguard.py", 0o755)
+    # Make netconfigd.py executable
+    os.chmod(INSTALL_DIR / "netconfigd.py", 0o755)
 
     # Config
     if not CONFIG_FILE.exists():
@@ -787,7 +787,7 @@ def install_root():
     save_json(STATE_FILE, state)
 
     # Enable service
-    run("systemctl enable --now netguard-local.service 2>/dev/null", capture=True)
+    run("systemctl enable --now netconfigd.service 2>/dev/null", capture=True)
 
     print("\n" + "=" * 60)
     print(" Installation complete")
@@ -797,16 +797,16 @@ def install_root():
     print(f" Logs: {LOG_FILE}")
     print(f" State: {STATE_FILE}")
     print(f" Service: {SERVICE_NAME}")
-    print(f" Manager: sudo netguard-local <command>")
+    print(f" Manager: sudo netconfigd <command>")
     print("\nBlocked websites: youtube.com, myinstants.com, poki.com (+ subdomains)")
     print("Blocked: Roblox game connections (hosts + firewall)")
     print("Restricted: spd-say execution for ordinary users")
-    print("\nTo uninstall: sudo netguard-local uninstall")
+    print("\nTo uninstall: sudo netconfigd uninstall")
     log("Installation complete")
 
 def do_uninstall():
     print("=" * 60)
-    print(" netguard-local uninstaller")
+    print(" netconfigd uninstaller")
     print("=" * 60)
     require_root()
     log("Uninstallation started")
@@ -858,13 +858,13 @@ def do_uninstall():
     print("\n" + "=" * 60)
     print(" Uninstallation complete")
     print("=" * 60)
-    print(" All netguard-local blocking has been removed.")
+    print(" All netconfigd blocking has been removed.")
     print(" Original hosts, spd-say permissions, and firewall rules restored.")
-    print(" Backups kept in /var/lib/netguard-local/backups (remove manually if desired).")
+    print(" Backups kept in /var/lib/netconfigd/backups (remove manually if desired).")
     log("Uninstallation complete")
 
 def do_check(cfg):
-    print("\n--- netguard-local check ---")
+    print("\n--- netconfigd check ---")
     ok, msg = test_hosts_blocking(cfg)
     print(f"  hosts block: {'present' if ok else 'missing'} ({msg})")
     ok, msg = test_spd_say_blocked()
@@ -876,7 +876,7 @@ def do_check(cfg):
 
 def do_menu(cfg):
     while True:
-        print("\n=== netguard-local menu ===")
+        print("\n=== netconfigd menu ===")
         print("1. Status")
         print("2. Enable / apply blocking")
         print("3. Disable / remove blocking")
@@ -889,16 +889,16 @@ def do_menu(cfg):
             do_check(cfg)
         elif choice == "2":
             apply_all_blocking(cfg)
-            run("systemctl enable --now netguard-local.service 2>/dev/null", capture=True)
+            run("systemctl enable --now netconfigd.service 2>/dev/null", capture=True)
             print("Blocking applied.")
         elif choice == "3":
             remove_all_blocking()
-            run("systemctl disable --now netguard-local.service 2>/dev/null", capture=True)
+            run("systemctl disable --now netconfigd.service 2>/dev/null", capture=True)
             print("Blocking removed.")
         elif choice == "4":
             run_test(cfg)
         elif choice == "5":
-            run("systemctl restart netguard-local.service 2>/dev/null", capture=True)
+            run("systemctl restart netconfigd.service 2>/dev/null", capture=True)
             apply_all_blocking(cfg)
             print("Service restarted.")
         elif choice == "6":
@@ -944,12 +944,12 @@ def main():
             return
 
         # Default: show help
-        print("netguard-local — Linux Mint Network Restriction Service")
-        print("Usage: sudo netguard-local <enable|disable|status|test|restart|uninstall|menu>")
-        print("       python3 netguard.py --install   (run installer as root)")
-        print("       python3 netguard.py --apply     (apply blocking rules)")
-        print("       python3 netguard.py --remove    (remove blocking rules)")
-        print("       python3 netguard.py --test      (run verification tests)")
+        print("netconfigd — Linux Mint Network Restriction Service")
+        print("Usage: sudo netconfigd <enable|disable|status|test|restart|uninstall|menu>")
+        print("       python3 netconfigd.py --install   (run installer as root)")
+        print("       python3 netconfigd.py --apply     (apply blocking rules)")
+        print("       python3 netconfigd.py --remove    (remove blocking rules)")
+        print("       python3 netconfigd.py --test      (run verification tests)")
     finally:
         release_lock(fd)
 

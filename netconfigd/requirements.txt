@@ -1,2 +1,2 @@
-# netguard-local dependencies
+# netconfigd dependencies
 # Only install what is truly needed; most functionality uses the standard library.

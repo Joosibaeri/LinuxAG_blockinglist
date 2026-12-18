@@ -1,11 +1,11 @@
-# netguard-local — Linux Mint Network Restriction Service
+# netconfigd — Linux Mint Network Restriction Service
 
 A locally-installed, fully reversible Python application that blocks specified
 websites, Roblox game connections, and the `spd-say` command on Linux Mint.
 
 ## Files
 
-- `netguard.py`   — Main Python application
+- `netconfigd.py`   — Main Python application
 - `installer.sh`  — Installation script
 - `uninstaller.sh` — Uninstallation script
 - `config.json`   — Application configuration
@@ -15,7 +15,7 @@ websites, Roblox game connections, and the `spd-say` command on Linux Mint.
 ## Quick install
 
 ```bash
-cd ~/Downloads/netguard-local
+cd ~/Downloads/netconfigd
 chmod +x installer.sh
 ./installer.sh
 ```
@@ -23,26 +23,26 @@ chmod +x installer.sh
 ## Management commands
 
 ```bash
-sudo netguard-local enable
-sudo netguard-local disable
-sudo netguard-local status
-sudo netguard-local test
-sudo netguard-local restart
-sudo netguard-local uninstall
+sudo netconfigd enable
+sudo netconfigd disable
+sudo netconfigd status
+sudo netconfigd test
+sudo netconfigd restart
+sudo netconfigd uninstall
 ```
 
-Or run `sudo netguard-local menu` for an interactive terminal menu.
+Or run `sudo netconfigd menu` for an interactive terminal menu.
 
 ## Locations
 
-- Application: `/opt/netguard-local/`
-- Config: `/etc/netguard-local/config.json`
-- State: `/var/lib/netguard-local/state.json`
-- Logs: `/var/log/netguard-local/netguard.log`
-- Service: `/etc/systemd/system/netguard-local.service`
+- Application: `/opt/netconfigd/`
+- Config: `/etc/netconfigd/config.json`
+- State: `/var/lib/netconfigd/state.json`
+- Logs: `/var/log/netconfigd/netconfigd.log`
+- Service: `/etc/systemd/system/netconfigd.service`
 
 ## Safety & reversibility
 
 - Backs up original `/etc/hosts`, `spd-say` permissions, and firewall rules.
 - Only modifies rules created by this application (unique markers).
-- Fully reversible via `sudo netguard-local uninstall`.
+- Fully reversible via `sudo netconfigd uninstall`.

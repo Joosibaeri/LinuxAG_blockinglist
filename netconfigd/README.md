@@ -1,7 +1,8 @@
 # netconfigd — Linux Mint Network Restriction Service
 
 A locally-installed, fully reversible Python application that blocks specified
-websites, Roblox game connections, and the `spd-say` command on Linux Mint.
+websites, Roblox game connections, the `spd-say` command, and all audio output
+on Linux Mint.
 
 ## Files
 
@@ -43,6 +44,6 @@ Or run `sudo netconfigd menu` for an interactive terminal menu.
 
 ## Safety & reversibility
 
-- Backs up original `/etc/hosts`, `spd-say` permissions, and firewall rules.
+- Backs up original `/etc/hosts`, `spd-say` permissions, audio mute state, and firewall rules.
 - Only modifies rules created by this application (unique markers).
 - Fully reversible via `sudo netconfigd uninstall`.

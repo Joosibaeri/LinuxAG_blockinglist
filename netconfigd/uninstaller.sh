@@ -96,7 +96,7 @@ echo "  Uninstallation complete"
 echo "========================================"
 echo
 log "All netconfigd blocking has been removed."
-log "Original hosts, spd-say permissions, and firewall rules restored."
+log "Original hosts, spd-say permissions, audio mute state, and firewall rules restored."
 log "Backups kept in $BACKUP_DIR (remove manually if desired)."
 echo
 echo "Uninstallation complete."

@@ -193,6 +193,7 @@ echo
 echo "Blocked websites: youtube.com, myinstants.com, poki.com (+ subdomains)"
 echo "Blocked: Roblox game connections (hosts + firewall)"
 echo "Restricted: spd-say execution for ordinary users"
+echo "Blocked: All audio output (ALSA Master + PCM muted)"
 echo
 echo "To manage:   sudo netconfigd status"
 echo "To test:     sudo netconfigd test"

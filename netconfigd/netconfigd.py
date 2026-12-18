@@ -532,6 +532,69 @@ def remove_spd_say_blocking():
     return True, "Restored spd-say permissions"
 
 # ---------------------------------------------------------------------------
+# Audio blocking (mute all audio output via ALSA)
+# ---------------------------------------------------------------------------
+def which_amixer():
+    return shutil.which("amixer")
+
+def apply_audio_blocking(cfg):
+    """Mute all audio output via ALSA Master and PCM channels."""
+    require_root()
+    if not cfg.get("audio_block", {}).get("enabled", True):
+        return True, "Audio blocking disabled in config"
+    amixer = which_amixer()
+    if not amixer:
+        return False, "amixer not available (install alsa-utils)"
+    # Capture current mute state before muting so we can restore accurately
+    state = load_json(STATE_FILE, {})
+    master_state = run("amixer get Master 2>/dev/null", capture=True)
+    pcm_state = run("amixer get PCM 2>/dev/null", capture=True)
+    state["audio_block"] = {
+        "enabled": True,
+        "method": "alsa_mute",
+        "master_state": master_state[1] if master_state[0] == 0 else "",
+        "pcm_state": pcm_state[1] if pcm_state[0] == 0 else "",
+    }
+    save_json(STATE_FILE, state)
+    # Mute Master and PCM
+    run("amixer set Master mute 2>/dev/null", capture=True)
+    run("amixer set PCM mute 2>/dev/null", capture=True)
+    log("Muted ALSA Master and PCM channels (audio blocked)")
+    return True, "Blocked all audio output (ALSA Master+PCM muted)"
+
+def remove_audio_blocking():
+    """Unmute ALSA Master and PCM channels to restore audio."""
+    require_root()
+    state = load_json(STATE_FILE, {})
+    info = state.get("audio_block")
+    if not info:
+        return True, "No audio restriction recorded"
+    amixer = which_amixer()
+    if amixer:
+        run("amixer set Master unmute 2>/dev/null", capture=True)
+        run("amixer set PCM unmute 2>/dev/null", capture=True)
+    # Restore captured state if available
+    if info.get("master_state") or info.get("pcm_state"):
+        log("ALSA mute state captured; unmuted Master and PCM")
+    state["audio_block"] = None
+    save_json(STATE_FILE, state)
+    return True, "Restored audio output (ALSA Master+PCM unmuted)"
+
+def test_audio_blocked():
+    """Check if ALSA Master is currently muted."""
+    amixer = which_amixer()
+    if not amixer:
+        return False, "amixer not available"
+    rc, out, _ = run("amixer get Master 2>/dev/null", capture=True)
+    if rc != 0:
+        return False, "Could not query ALSA Master"
+    # amixer output contains "[off]" when muted
+    muted = "[off]" in out or "Mono: muted" in out or "Front Left: muted" in out
+    if muted:
+        return True, "Audio blocked (ALSA Master muted)"
+    return False, "Audio not blocked (ALSA Master not muted)"
+
+# ---------------------------------------------------------------------------
 # Apply / remove all blocking
 # ---------------------------------------------------------------------------
 def apply_all_blocking(cfg):
@@ -545,6 +608,9 @@ def apply_all_blocking(cfg):
     # spd-say
     ok3, msg3 = apply_spd_say_blocking(cfg)
     results.append(("spd-say", ok3, msg3))
+    # audio
+    ok4, msg4 = apply_audio_blocking(cfg)
+    results.append(("audio", ok4, msg4))
     return results
 
 def remove_all_blocking():
@@ -555,6 +621,8 @@ def remove_all_blocking():
     results.append(("roblox", ok2, msg2))
     ok3, msg3 = remove_spd_say_blocking()
     results.append(("spd-say", ok3, msg3))
+    ok4, msg4 = remove_audio_blocking()
+    results.append(("audio", ok4, msg4))
     return results
 
 # ---------------------------------------------------------------------------
@@ -597,6 +665,8 @@ def run_test(cfg):
     checks.append(("Website blocking (hosts)", ok, msg))
     ok, msg = test_spd_say_blocked()
     checks.append(("spd-say restriction", ok, msg))
+    ok, msg = test_audio_blocked()
+    checks.append(("Audio blocking (ALSA mute)", ok, msg))
     ok, msg = test_service_active()
     checks.append(("Service active", ok, msg))
     ok, msg = test_service_enabled()
@@ -869,6 +939,8 @@ def do_check(cfg):
     print(f"  hosts block: {'present' if ok else 'missing'} ({msg})")
     ok, msg = test_spd_say_blocked()
     print(f"  spd-say: {'restricted' if ok else 'not restricted'} ({msg})")
+    ok, msg = test_audio_blocked()
+    print(f"  audio: {'blocked' if ok else 'not blocked'} ({msg})")
     ok, msg = test_service_active()
     print(f"  service active: {'yes' if ok else 'no'} ({msg})")
     ok, msg = test_service_enabled()

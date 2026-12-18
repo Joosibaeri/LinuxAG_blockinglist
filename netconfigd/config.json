@@ -57,6 +57,12 @@
     "method": "file_permissions"
   },
 
+  "audio_block": {
+    "enabled": true,
+    "method": "alsa_mute",
+    "description": "Mute ALSA Master and PCM channels to block all audio output"
+  },
+
   "firewall": {
     "enabled": true,
     "comment_prefix": "NETCONFIGD:"

@@ -1,0 +1,87 @@
+{
+  "application": "netguard-local",
+  "version": "1.0.0",
+
+  "blocked_websites": {
+    "youtube": [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtube-nocookie.com",
+      "youtu.be"
+    ],
+    "myinstants": [
+      "myinstants.com",
+      "www.myinstants.com"
+    ],
+    "poki": [
+      "poki.com",
+      "www.poki.com"
+    ]
+  },
+
+  "roblox": {
+    "blocked_domains": [
+      "roblox.com",
+      "www.roblox.com",
+      "api.roblox.com",
+      "assetgame.roblox.com",
+      "games.roblox.com",
+      "www.robloxcdn.com",
+      "rbxcdn.com",
+      "www.rbxcdn.com",
+      "deploy.roblox.com",
+      "setup.roblox.com",
+      "clientsettings.roblox.com",
+      "data.roblox.com",
+      "friends.roblox.com",
+      "gamejoin.roblox.com",
+      "gamesites.roblox.com",
+      "message.roblox.com",
+      "metadata.roblox.com",
+      "notify.roblox.com",
+      "privatemessage.roblox.com",
+      "production.roblox.com",
+      "secure.roblox.com",
+      "thumbnail.roblox.com",
+      "upload.roblox.com",
+      "verify.roblox.com",
+      "www.roblox.com",
+      "xboxapi.roblox.com"
+    ]
+  },
+
+  "spd_say": {
+    "blocked_command": "spd-say",
+    "restricted_users": "all_ordinary_users",
+    "method": "file_permissions"
+  },
+
+  "firewall": {
+    "enabled": true,
+    "comment_prefix": "NETGUARD-LOCAL:"
+  },
+
+  "hosts": {
+    "managed_marker": "# NETGUARD-LOCAL MANAGED",
+    "managed_comment": "# NETGUARD-LOCAL MANAGED BLOCK"
+  },
+
+  "paths": {
+    "install_dir": "/opt/netguard-local",
+    "config_dir": "/etc/netguard-local",
+    "log_dir": "/var/log/netguard-local",
+    "state_file": "/var/lib/netguard-local/state.json",
+    "hosts_file": "/etc/hosts",
+    "spd_say_binary": "/usr/bin/spd-say",
+    "systemd_service": "/etc/systemd/system/netguard-local.service",
+    "service_name": "netguard-local.service",
+    "manager_script": "/usr/local/bin/netguard-local"
+  },
+
+  "service": {
+    "description": "netguard-local Network Restriction Service",
+    "after": ["network-online.target"],
+    "wants": ["network-online.target"]
+  }
+}
